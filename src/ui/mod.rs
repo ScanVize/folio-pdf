@@ -1123,8 +1123,10 @@ impl App {
         let right = UiBuilder::new().max_rect(full).layout(Layout::right_to_left(Align::Center));
         ui.scope_builder(right, |ui| {
             ui.spacing_mut().item_spacing.x = 4.0;
+            let current_page = self.canvas.current_page;
             if theme::icon_button(ui, icon::ARROWS_OUT, "Fit page", true).clicked() {
                 self.canvas.zoom = Some(Zoom::FitPage);
+                self.canvas.scroll_to = Some(current_page);
             }
             if theme::icon_button(ui, icon::ARROWS_OUT_LINE_HORIZONTAL, "Fit width (Ctrl+0)", true).clicked() {
                 self.canvas.zoom = Some(Zoom::FitWidth);

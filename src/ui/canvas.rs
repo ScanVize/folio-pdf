@@ -116,6 +116,8 @@ pub struct Canvas {
     pub zoom: Option<Zoom>,
     pub current_page: usize,
     pub scroll_to: Option<usize>,
+    /// Width of the scrolled content in the last frame.
+    content_width: f32,
     pub selection: Option<Selection>,
     pub text_selection: Option<(usize, Vec<PageRect>, String)>,
     pub crop: Option<(usize, PageRect)>,
@@ -281,7 +283,6 @@ impl Canvas {
     pub fn zoom_by(&mut self, factor: f32) {
         let now = self.scale / BASE_SCALE;
         self.zoom = Some(Zoom::Fixed((now * factor).clamp(0.1, 6.0)));
-        self.new_offset = Some(self.offset * factor);
     }
 
     /// Applies whatever is being typed. Called before save and tool changes.
@@ -458,34 +459,46 @@ impl Canvas {
             }
             Zoom::Fixed(z) => z * BASE_SCALE,
         };
-        if self.scale != 0.0 && (scale / self.scale - 1.0).abs() > 0.001 && self.new_offset.is_none() {
-            self.new_offset = Some(self.offset * (scale / self.scale));
-        }
-        self.scale = scale;
-
-        // Ctrl + wheel or pinch zooms around the pointer.
+        // Ctrl + wheel or pinch zooms around the pointer; the buttons, fit
+        // commands and window resizes zoom around the middle of the view.
+        let mut scale = scale;
+        let mut anchor = viewport.size() / 2.0;
         let (zoom_delta, pointer) = ui.input(|i| (i.zoom_delta(), i.pointer.hover_pos()));
         if zoom_delta != 1.0
             && let Some(mouse) = pointer.filter(|m| viewport.contains(*m))
         {
             let new = (scale / BASE_SCALE * zoom_delta).clamp(0.1, 6.0);
-            let ratio = new * BASE_SCALE / scale;
-            let local = mouse - viewport.min;
             self.zoom = Some(Zoom::Fixed(new));
-            self.new_offset = Some((self.offset + local) * ratio - local);
-            self.scale = new * BASE_SCALE;
+            scale = new * BASE_SCALE;
+            anchor = mouse - viewport.min;
             ui.ctx().request_repaint();
         }
-        let scale = self.scale;
+        let old_scale = std::mem::replace(&mut self.scale, scale);
 
         // Page tops relative to the top of the content.
-        let mut tops = Vec::with_capacity(count);
-        let mut y = GAP;
-        for i in 0..count {
-            tops.push(y);
-            y += cx.session.page_size(i).1 * scale + GAP;
+        let page_tops = |scale: f32| {
+            let mut tops = Vec::with_capacity(count);
+            let mut y = GAP;
+            for i in 0..count {
+                tops.push(y);
+                y += cx.session.page_size(i).1 * scale + GAP;
+            }
+            (tops, y)
+        };
+        let (tops, height) = page_tops(scale);
+        let content_size = vec2((max_w * scale + 2.0 * GAP).max(viewport.width()), height.max(viewport.height()));
+        let old_width = std::mem::replace(&mut self.content_width, content_size.x);
+
+        // Keep the point of the page under the anchor where it is on screen.
+        if old_scale > 0.0 && (scale / old_scale - 1.0).abs() > 0.0001 {
+            let (old_tops, _) = page_tops(old_scale);
+            let at = self.offset + anchor;
+            let page = old_tops.iter().rposition(|top| *top <= at.y).unwrap_or(0);
+            // In PDF points: across from the centre line, and down from the page top.
+            let x = (at.x - old_width / 2.0) / old_scale;
+            let y = (at.y - old_tops[page]) / old_scale;
+            self.new_offset = Some(vec2(content_size.x / 2.0 + x * scale, tops[page] + y * scale) - anchor);
         }
-        let content_size = vec2((max_w * scale + 2.0 * GAP).max(viewport.width()), y.max(viewport.height()));
 
         if let Some(page) = self.scroll_to.take() {
             let top = tops.get(page.min(count - 1)).copied().unwrap_or(GAP) - GAP;
