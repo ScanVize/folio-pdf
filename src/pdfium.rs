@@ -4,7 +4,7 @@
 
 #![allow(non_snake_case, non_camel_case_types)]
 
-use anyhow::{Context, Result, anyhow};
+use anyhow::{Context, Result};
 use std::ffi::{c_char, c_int, c_uint, c_ulong, c_void};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -224,28 +224,53 @@ pub fn library_name() -> &'static str {
     }
 }
 
-fn candidates() -> Vec<PathBuf> {
-    let mut out = Vec::new();
-    if let Some(p) = std::env::var_os("FOLIO_PDFIUM") {
-        out.push(PathBuf::from(p));
+/// Writes the built-in copy of PDFium to the user's local app data, once, so
+/// that Folio.exe works on its own, even when it is run from inside a zip file.
+#[cfg(embed_pdfium)]
+fn library_path() -> Result<PathBuf> {
+    const DLL: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/pdfium.dll"));
+    if let Some(path) = std::env::var_os("FOLIO_PDFIUM") {
+        return Ok(path.into());
     }
-    if let Ok(exe) = std::env::current_exe()
-        && let Some(dir) = exe.parent()
-    {
-        out.push(dir.join(library_name()));
+    let base = std::env::var_os("LOCALAPPDATA").map_or_else(std::env::temp_dir, PathBuf::from);
+    // One folder per engine build, so an update never overwrites a DLL that is in use.
+    let dir = base.join("FolioPDF").join(format!("pdfium-{}", DLL.len()));
+    let path = dir.join(library_name());
+    let intact = || std::fs::read(&path).is_ok_and(|found| found == DLL);
+    if intact() {
+        return Ok(path);
     }
-    out
+    std::fs::create_dir_all(&dir).with_context(|| format!("could not create {}", dir.display()))?;
+    let partial = dir.join(format!("{}.tmp", std::process::id()));
+    let written = std::fs::write(&partial, DLL).and_then(|()| std::fs::rename(&partial, &path));
+    if let Err(e) = written {
+        let _ = std::fs::remove_file(&partial);
+        // A second Folio starting at the same moment may have written it first.
+        if !intact() {
+            return Err(e).with_context(|| format!("could not write {}", path.display()));
+        }
+    }
+    Ok(path)
 }
 
-/// Loads PDFium from next to the executable (or `FOLIO_PDFIUM`).
+/// `FOLIO_PDFIUM`, or the library next to the executable.
+#[cfg(not(embed_pdfium))]
+fn library_path() -> Result<PathBuf> {
+    let beside = std::env::current_exe().ok().and_then(|exe| Some(exe.parent()?.join(library_name())));
+    std::env::var_os("FOLIO_PDFIUM")
+        .map(PathBuf::from)
+        .into_iter()
+        .chain(beside)
+        .find(|p| p.is_file())
+        .ok_or_else(|| anyhow::anyhow!("{} was not found next to Folio", library_name()))
+}
+
+/// Loads PDFium.
 pub fn init() -> Result<()> {
     if API.get().is_some() {
         return Ok(());
     }
-    let path = candidates()
-        .into_iter()
-        .find(|p| p.is_file())
-        .ok_or_else(|| anyhow!("{} was not found next to Folio", library_name()))?;
+    let path = library_path()?;
     let api = Api::load(&path)?;
     API.get_or_init(|| {
         let config = FPDF_LIBRARY_CONFIG {

@@ -36,7 +36,7 @@ rustup target add x86_64-pc-windows-gnu
 PDFIUM_DIR=/path/to/pdfium packaging/package.sh
 ```
 
-This writes the installer, a portable zip and a source zip to `dist/`. The app loads `pdfium.dll` from its own folder.
+This writes the installer, a portable zip and a source zip to `dist/`. PDFium is built into `Folio.exe`, which unpacks it to `%LOCALAPPDATA%\FolioPDF` on first start. A plain `cargo build` without `PDFIUM_DIR` loads `pdfium.dll` from the folder of the executable instead.
 
 ## Tests
 

@@ -1,8 +1,10 @@
-Folio PDF 1.0.0  -  Windows 10 and 11 (64-bit)
+Folio PDF 1.0.1  -  Windows 10 and 11 (64-bit)
 
 GETTING STARTED
-  Installer: run FolioPDF-1.0.0-Setup.exe. No administrator rights needed.
-  Portable:  unzip and run Folio.exe. Keep pdfium.dll next to it.
+  Installer: run FolioPDF-1.0.1-Setup.exe. No administrator rights needed.
+  Portable:  Folio.exe runs on its own. Put it anywhere you like.
+             On first start it unpacks its PDF engine to
+             %LOCALAPPDATA%\FolioPDF.
 
   The app is not code-signed, so Windows may show "Windows protected your PC".
   Click "More info", then "Run anyway".

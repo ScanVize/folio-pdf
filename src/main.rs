@@ -22,10 +22,7 @@ fn icon() -> egui::IconData {
 fn main() {
     let open = std::env::args_os().nth(1).map(PathBuf::from).map(|p| std::path::absolute(&p).unwrap_or(p));
     if let Err(e) = folio::pdfium::init() {
-        return fail(&format!(
-            "Folio could not start: {e:#}.\n\nKeep {} in the same folder as Folio.",
-            folio::pdfium::library_name()
-        ));
+        return fail(&format!("Folio could not start: {e:#}."));
     }
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()

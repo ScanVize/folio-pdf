@@ -3,7 +3,7 @@ Unicode true
 !include "MUI2.nsh"
 
 !define APP "Folio PDF"
-!define VERSION "1.0.0"
+!define VERSION "1.0.1"
 !define UNKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP}"
 
 Name "${APP}"
@@ -31,7 +31,7 @@ Section "${APP}" SecApp
   File "${STAGE}/folio-licenses/*.*"
   SetOutPath "$INSTDIR"
   File "${STAGE}/Folio.exe"
-  File "${STAGE}/pdfium.dll"
+  Delete "$INSTDIR\pdfium.dll" ; left by 1.0.0; the engine is now inside Folio.exe
   File "${STAGE}/README.txt"
   CreateShortcut "$SMPROGRAMS\${APP}.lnk" "$INSTDIR\Folio.exe"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
@@ -63,6 +63,7 @@ Section "Uninstall"
   Delete "$INSTDIR\README.txt"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir /r "$INSTDIR\folio-licenses"
+  RMDir /r "$LOCALAPPDATA\FolioPDF" ; the engine Folio.exe unpacks on first start
   RMDir "$INSTDIR"
   Delete "$SMPROGRAMS\${APP}.lnk"
   Delete "$DESKTOP\${APP}.lnk"

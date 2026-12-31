@@ -1,9 +1,22 @@
+/// With `PDFIUM_DIR` set, the Windows build carries pdfium.dll inside Folio.exe.
+fn embed_pdfium() {
+    println!("cargo:rerun-if-env-changed=PDFIUM_DIR");
+    let Some(dir) = std::env::var_os("PDFIUM_DIR") else { return };
+    let dll = std::path::Path::new(&dir).join("bin/pdfium.dll");
+    println!("cargo:rerun-if-changed={}", dll.display());
+    let out = std::path::PathBuf::from(std::env::var_os("OUT_DIR").expect("set by cargo"));
+    std::fs::copy(&dll, out.join("pdfium.dll")).expect("PDFIUM_DIR must contain bin/pdfium.dll");
+    println!("cargo:rustc-cfg=embed_pdfium");
+}
+
 fn main() {
+    println!("cargo:rustc-check-cfg=cfg(embed_pdfium)");
     println!("cargo:rerun-if-changed=assets/icon.ico");
     println!("cargo:rerun-if-changed=build.rs");
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
     }
+    embed_pdfium();
     let mut res = winresource::WindowsResource::new();
     res.set_icon("assets/icon.ico")
         .set("ProductName", "Folio PDF")
