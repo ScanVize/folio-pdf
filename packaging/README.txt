@@ -1,7 +1,7 @@
-Folio PDF 1.0.2  -  Windows 10 and 11 (64-bit)
+Folio PDF 1.0.3  -  Windows 10 and 11 (64-bit)
 
 GETTING STARTED
-  Installer: run FolioPDF-1.0.2-Setup.exe. No administrator rights needed.
+  Installer: run FolioPDF-1.0.3-Setup.exe. No administrator rights needed.
   Portable:  Folio.exe runs on its own. Put it anywhere you like.
              On first start it unpacks its PDF engine to
              %LOCALAPPDATA%\FolioPDF.
@@ -9,8 +9,9 @@ GETTING STARTED
   The app is not code-signed, so Windows may show "Windows protected your PC".
   Click "More info", then "Run anyway".
 
-  To make Folio open your PDFs: right-click a PDF > Open with >
-  Choose another app > Folio PDF > Always.
+  Default app and taskbar (needs the installer, not the portable version):
+    Default: Settings > Apps > Default apps > Folio PDF, then set .pdf.
+    Taskbar: open Start, type Folio, right-click it > Pin to taskbar.
 
 WHAT IT DOES
   View     Zoom, page thumbnails, search, dark mode, password-protected files.

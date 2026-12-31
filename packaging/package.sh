@@ -19,7 +19,7 @@ cp "$PDFIUM_DIR"/licenses/* "$STAGE/folio-licenses/"
 sed 's/$/\r/' "$ROOT/packaging/README.txt" > "$STAGE/README.txt"
 
 makensis -V2 -DROOT="$ROOT" -DSTAGE="$STAGE" -DDIST="$DIST" "$ROOT/packaging/installer.nsi"
-(cd "$ROOT/target/stage" && zip -qr "$DIST/FolioPDF-1.0.2-portable.zip" "Folio PDF")
-(cd "$ROOT/.." && zip -qr "$DIST/FolioPDF-1.0.2-source.zip" "$(basename "$ROOT")" \
+(cd "$ROOT/target/stage" && zip -qr "$DIST/FolioPDF-1.0.3-portable.zip" "Folio PDF")
+(cd "$ROOT/.." && zip -qr "$DIST/FolioPDF-1.0.3-source.zip" "$(basename "$ROOT")" \
   -x "*/target/*" "*/dist/*" "*/.git/*")
 ls -l "$DIST"
